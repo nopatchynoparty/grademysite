@@ -72,6 +72,7 @@ export async function POST(req: NextRequest) {
       // rawHtml keeps <head> and the footer — the cleaned "html" format strips both
       const scrapeResult = await firecrawl.scrape(job.url, {
         formats: ["markdown", "screenshot", "rawHtml"],
+        maxAge: 0, // always fetch the live page — owners re-scan right after fixing their site
       });
       pageContent = scrapeResult.markdown ?? "";
       const rawHtml = scrapeResult.rawHtml ?? "";
@@ -187,7 +188,7 @@ export async function POST(req: NextRequest) {
     const headSection = headContent
       ? `\n\nPAGE HEAD TAGS (title, meta description, and other metadata):\n${headContent}`
       : "";
-    const userMessage = `URL: ${job.url}${stage1Context}${industryContext}${headSection}${footerCopyrightContext}\n\nScraped homepage content:\n\n${pageContent.slice(0, 12000)}${notesAppend}`;
+    const userMessage = `URL: ${job.url}${stage1Context}${industryContext}${headSection}${footerCopyrightContext}\n\nScraped homepage content:\n\n${pageContent.slice(0, 40000)}${notesAppend}`;
 
     // Claude Opus full analysis — effort pinned to "high" (Opus 5.5 defaults to "medium")
     const analysis = await runJsonPrompt({

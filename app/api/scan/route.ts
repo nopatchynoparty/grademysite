@@ -4,58 +4,57 @@ import { scanRatelimit } from "@/lib/rateLimit";
 import { isPrivateUrl } from "@/lib/validateUrl";
 import { runJsonPrompt, SCAN_MODEL } from "@/lib/claude";
 import { extractHead, extractOgImage, fetchScreenshot, firecrawl } from "@/lib/scrape";
+import { RULE_1, RULE_3, RULE_4, RULE_7, RULE_13 } from "@/lib/sharedRules";
 
 export const maxDuration = 120;
 
-const STAGE1_SYSTEM_PROMPT = `You are a conversion rate expert evaluating a local business website homepage.
+const STAGE1_SYSTEM_PROMPT = `You are a conversion expert giving a local business owner a quick, free first look at their homepage. They are not technical. Check the page against these 5 rules only, be strict, and base every verdict on what is actually on the page.
 
-Evaluate the scraped page content against these 5 rules only. Be strict and specific — reference actual copy from the page where possible.
+If a screenshot is provided, treat it as the truth for what a visitor sees — the scraped text often misses headers and phone numbers rendered by JavaScript.
 
-RULES:
+${RULE_1}
 
-Rule 1 — Google can tell what your page is about
-If PAGE HEAD TAGS are provided above, look for an <h1> or the first heading tag. Also check for a <title> tag.
-PASS: H1 tag (or page title) is present and describes what the business does, who it helps, or what outcome the customer receives — not just the business name or a generic greeting.
-FAIL: H1 tag is missing, contains only the business name, or contains a generic phrase like "Home" or "Welcome".
-If neither head tags nor clear heading content is findable in the scraped content, mark as unable_to_assess.
+${RULE_3}
 
-Rule 3 — You use real numbers, not vague claims
-PASS: Page contains at least one measurable claim — years trading, jobs completed, response time, price, rating.
-FAIL: Page contains only adjectives — experienced, professional, high quality, trusted — with no supporting numbers.
+${RULE_4}
 
-Rule 4 — There's one clear thing for visitors to do
-PASS: One button or link is visually dominant in the top section of the page.
-FAIL: Two or more buttons or links compete at equal prominence in the top section.
+${RULE_7}
 
-Rule 7 — At least one real customer quote is on your homepage
-PASS: At least one customer quote with a name attached appears on the homepage.
-FAIL: No customer quotes appear on the homepage.
+${RULE_13}
 
-Rule 13 — Contact details are visible the moment the page loads
-Before assessing, classify the business into one of these categories (use BUSINESS INDUSTRY if provided above, otherwise infer from content):
-  URGENT/TRADE (plumber, electrician, roofer, locksmith, drainage, boiler, pest control, glazier, skip hire, emergency services): phone number in the header required. Email alone fails.
-  APPOINTMENT-BASED PROFESSIONAL (solicitor, accountant, therapist, physio, dentist, financial advisor, consultant, surveyor): phone or email in the header both pass.
-  LOCAL RETAIL WITH PHYSICAL PREMISES (clothes shop, florist, jeweller, hardware store, garden centre): address, opening hours, map link, phone, or email in the top section passes.
-  HOSPITALITY AND FOOD SERVICE (restaurant, café, pub, hotel, takeaway, wedding venue): booking link, phone, address, or opening hours in the top section passes.
-  E-COMMERCE / ONLINE RETAIL (pure online shop, no physical premises): contact page link, email, or live chat passes. Fail only if no contact route exists.
-  PORTFOLIO / CREATIVE SERVICES (photographer, videographer, designer, artist): email or contact form link in the header passes. Phone not required.
-  CONSUMER WEB APP / SAAS (web app, software tool, subscription service): support email, help link, or contact page passes. No phone required. Fail only if no contact route of any kind exists.
-  If unclear, default to APPOINTMENT-BASED PROFESSIONAL.
-Apply the appropriate contact standard for the detected business type. Finding must reference the business type and what is or isn't present.
+HOW TO WRITE THE RESULT — this is a short scorecard, not a report:
+- Every rule goes in exactly one of passes, fails, or unable_to_assess. Use unable_to_assess only when the rule truly cannot be checked, not when the evidence is weak.
+- finding: ONE sentence, 25 words at most. Quote or name the actual thing on the page (the heading, the button text, the number). No second sentence, no explanation of why the rule matters — the page shows that separately.
+- headline: ONE sentence, 20 words at most, naming this site's biggest strength or problem.
+- biggest_win: the single change that would most improve enquiries, in at most 2 short sentences (35 words in total). Say exactly what to change, using their copy where possible.
+- Plain English throughout. Never use jargon such as H1, title tag, meta, CTA, hero, above the fold, or conversion — say "main heading", "button", "top of the page" instead.`;
 
-Return ONLY this exact JSON (no markdown, no explanation):
-{
-  "score": <integer — count of passes only, excluding unable_to_assess>,
-  "out_of": <integer — rules assessed only, excluding unable_to_assess>,
-  "grade": "<A|B|C|D|F>",
-  "headline": "<one sentence about the site's biggest strength or problem — specific to this site>",
-  "passes": [{ "rule": <rule number>, "finding": "<specific evidence from the page copy>" }],
-  "fails": [{ "rule": <rule number>, "finding": "<specific evidence from the page copy>" }],
-  "unable_to_assess": [{ "rule": <rule number>, "finding": "<why it couldn't be checked>" }],
-  "biggest_win": "<one specific, actionable change that would most improve enquiries>"
-}
-
-If a rule truly cannot be assessed from the scraped content, do not mark it as a pass or fail. Add it to the unable_to_assess array and exclude it from score and out_of.`;
+const SCAN_RESULT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["headline", "passes", "fails", "unable_to_assess", "biggest_win"],
+  properties: {
+    headline: { type: "string" },
+    passes: { $ref: "#/$defs/results" },
+    fails: { $ref: "#/$defs/results" },
+    unable_to_assess: { $ref: "#/$defs/results" },
+    biggest_win: { type: "string" },
+  },
+  $defs: {
+    results: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["rule", "finding"],
+        properties: {
+          rule: { type: "integer", enum: [1, 3, 4, 7, 13] },
+          finding: { type: "string" },
+        },
+      },
+    },
+  },
+};
 
 
 export async function POST(req: NextRequest) {
@@ -100,6 +99,7 @@ export async function POST(req: NextRequest) {
     try {
       scrapeResult = await firecrawl.scrape(targetUrl, {
         formats: ["markdown", "rawHtml", "screenshot"],
+        maxAge: 0, // always fetch the live page — owners re-scan right after fixing their site
       });
     } catch {
       return NextResponse.json(
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
       : "";
 
     // Truncate to keep tokens manageable for the free scan
-    const truncated = pageContent.slice(0, 8000);
+    const truncated = pageContent.slice(0, 30000); // ~7.5k tokens: covers most homepages in full
     const screenshot = await fetchScreenshot(scrapeResult.screenshot ?? null, "scan");
 
     const scanUserText = `Here is the scraped homepage content for ${targetUrl}:${headSection}\n\n${truncated}`;
@@ -135,6 +135,8 @@ export async function POST(req: NextRequest) {
       model: SCAN_MODEL,
       system: STAGE1_SYSTEM_PROMPT,
       maxTokens: 16000,
+      effort: "medium",
+      schema: SCAN_RESULT_SCHEMA,
       logTag: "scan",
       content: screenshot
         ? [

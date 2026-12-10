@@ -26,6 +26,8 @@ export async function runJsonPrompt(opts: {
   content: UserContent;
   maxTokens: number;
   effort?: "low" | "medium" | "high" | "xhigh" | "max";
+  /** JSON schema the API enforces on the reply (structured outputs) */
+  schema?: Record<string, unknown>;
   logTag: string;
 }): Promise<Record<string, unknown>> {
   const message = await anthropic.beta.messages
@@ -34,7 +36,10 @@ export async function runJsonPrompt(opts: {
       max_tokens: opts.maxTokens,
       system: opts.system,
       messages: [{ role: "user", content: opts.content }],
-      ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
+      output_config: {
+        ...(opts.effort ? { effort: opts.effort } : {}),
+        ...(opts.schema ? { format: { type: "json_schema" as const, schema: opts.schema } } : {}),
+      },
       betas: ["server-side-fallback-2026-06-01"],
       fallbacks: [{ model: FALLBACK[opts.model] }],
     })
