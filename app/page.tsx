@@ -2,11 +2,6 @@ import Link from "next/link";
 import ScanForm from "@/components/ScanForm";
 import { CUSTOM_BUILD_PRICE } from "@/lib/customBuildCopy";
 
-export const dynamic = "force-dynamic";
-
-function getLaunchStatus() {
-  return { active: process.env.LAUNCH_ACTIVE !== "false" };
-}
 
 /* ─── Static example data (example free scan — Acorn Plumbing) ───── */
 const EXAMPLE = {
@@ -56,8 +51,7 @@ const EXAMPLE = {
     "Add your phone number to the top of every page so mobile visitors can tap to call immediately. Change 'Welcome to Acorn Plumbing' to something like 'Emergency Plumber in Bristol — We Pick Up 7 Days a Week'. These two changes alone would get more calls within days.",
 };
 
-export default async function Home() {
-  const launch = await getLaunchStatus();
+export default function Home() {
   return (
     <div id="top" className="flex flex-col min-h-screen bg-white">
 
@@ -124,7 +118,7 @@ export default async function Home() {
             {[
               { stat: "22", label: "rules checked" },
               { stat: "~30s", label: "free scan" },
-              { stat: launch.active ? "£25" : "£49", label: "full report" },
+              { stat: "£49", label: "full report" },
               { stat: "<24h", label: "delivery time" },
             ].map(({ stat, label }) => (
               <div key={label} className="text-center">
@@ -569,22 +563,8 @@ export default async function Home() {
                   <p className="text-muted text-xs">Know exactly what to fix</p>
                 </div>
                 <div className="mb-4">
-                  {launch.active ? (
-                    <div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-4xl font-black text-ink">£25</span>
-                        <span className="text-muted text-sm line-through">£49</span>
-                      </div>
-                      <p className="text-xs text-amber-600 font-semibold mt-0.5">
-                        Launch price — limited time only
-                      </p>
-                    </div>
-                  ) : (
-                    <div>
-                      <span className="text-4xl font-black text-ink">£49</span>
-                      <span className="text-muted text-sm ml-1">one-time</span>
-                    </div>
-                  )}
+                  <span className="text-4xl font-black text-ink">£49</span>
+                  <span className="text-muted text-sm ml-1">one-time</span>
                 </div>
                 <ul className="space-y-2 text-sm text-muted flex-1 mb-5">
                   {[

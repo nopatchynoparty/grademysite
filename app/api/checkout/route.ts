@@ -40,11 +40,7 @@ export async function POST(req: NextRequest) {
     const baseUrl =
       process.env.NEXT_PUBLIC_BASE_URL ?? "https://grademy.site";
 
-    // Apply launch price if promo is active
-    let amountPence: number = tierConfig.amountPence;
-    if (tier === "report" && process.env.LAUNCH_ACTIVE !== "false") {
-      amountPence = 2500;
-    }
+    const amountPence: number = tierConfig.amountPence;
 
     // Create job record first so we have an ID to reference in Stripe
     const { data: job, error: dbError } = await supabase
