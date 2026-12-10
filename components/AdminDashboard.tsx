@@ -159,10 +159,6 @@ function AnalysisPanel({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<FullAnalysis>(analysis);
 
-  useEffect(() => {
-    if (!editing) setDraft(analysis);
-  }, [analysis, editing]);
-
   async function handleSave() {
     try {
       await onSave(draft);
@@ -249,7 +245,7 @@ function AnalysisPanel({
             </>
           ) : (
             <button
-              onClick={() => setEditing(true)}
+              onClick={() => { setDraft(analysis); setEditing(true); }}
               className="px-3 py-1 rounded-lg border border-white/20 text-xs text-slate-400 hover:text-white transition-colors"
             >
               Edit
@@ -531,7 +527,7 @@ function AnalysisPanel({
                     {editing ? (
                       <textarea rows={1} value={draft.rewritten_copy.sound_familiar?.[i] ?? ""} onChange={(e) => updateCopyArray("sound_familiar", i, e.target.value)} className={EDIT_INPUT} />
                     ) : (
-                      <span className="italic">"{pt}"</span>
+                      <span className="italic">&quot;{pt}&quot;</span>
                     )}
                   </li>
                 ))}
@@ -590,7 +586,7 @@ function AnalysisPanel({
                   {editing ? (
                     <textarea rows={2} value={draft.rewritten_copy.testimonial_suggestions[i] ?? ""} onChange={(e) => updateCopyArray("testimonial_suggestions", i, e.target.value)} className={EDIT_INPUT} />
                   ) : (
-                    <p className="text-xs text-slate-300 italic">"{s}"</p>
+                    <p className="text-xs text-slate-300 italic">&quot;{s}&quot;</p>
                   )}
                 </div>
               ))}
@@ -847,6 +843,7 @@ export default function AdminDashboard() {
   }, [router]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch + 15s poll; state is set after the await
     fetchJobs();
     const interval = setInterval(fetchJobs, 15000);
     return () => clearInterval(interval);

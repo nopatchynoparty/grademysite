@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import FirecrawlApp from "@mendable/firecrawl-js";
-import Anthropic from "@anthropic-ai/sdk";
 import { calculateGrade } from "@/lib/grading";
 import { scanRatelimit } from "@/lib/rateLimit";
 import { isPrivateUrl } from "@/lib/validateUrl";
+import { runJsonPrompt, SCAN_MODEL } from "@/lib/claude";
+import { extractHead, extractOgImage, fetchScreenshot, firecrawl } from "@/lib/scrape";
+
+export const maxDuration = 120;
 
 const STAGE1_SYSTEM_PROMPT = `You are a conversion rate expert evaluating a local business website homepage.
 
@@ -93,15 +95,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
     }
 
-    // Scrape with Firecrawl
-    const firecrawl = new FirecrawlApp({
-      apiKey: process.env.FIRECRAWL_API_KEY ?? "",
-    });
-
+    // Scrape with Firecrawl — rawHtml keeps <head> (the cleaned "html" format strips it)
     let scrapeResult;
     try {
-      scrapeResult = await firecrawl.scrapeUrl(targetUrl, {
-        formats: ["markdown", "html", "screenshot"],
+      scrapeResult = await firecrawl.scrape(targetUrl, {
+        formats: ["markdown", "rawHtml", "screenshot"],
       });
     } catch {
       return NextResponse.json(
@@ -111,32 +109,7 @@ export async function POST(req: NextRequest) {
     }
 
     const pageContent = scrapeResult.markdown ?? "";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const scanScreenshotUrl: string | null = (scrapeResult as any).screenshot ?? null;
-
-    // Extract og:image from metadata (present even without requesting html format)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const meta = (scrapeResult as any).metadata ?? {};
-    let ogImage: string | null = meta.ogImage ?? meta["og:image"] ?? null;
-
-    // Firecrawl sometimes misses og:image — fall back to a plain HTML fetch
-    if (!ogImage) {
-      try {
-        const htmlRes = await fetch(targetUrl, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; GradeMyBot/1.0)" },
-          signal: AbortSignal.timeout(5000),
-        });
-        const html = await htmlRes.text();
-        const match =
-          html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
-          html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-        if (match?.[1]) ogImage = match[1];
-      } catch {
-        // silent — og:image is cosmetic, not worth failing the scan
-      }
-    }
-
-    if (!pageContent || pageContent.length < 50) {
+    if (pageContent.length < 50) {
       return NextResponse.json(
         {
           error:
@@ -146,92 +119,46 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Extract <head> for H1/title assessment — full HTML too large, head is enough
-    let headContent = "";
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const rawHtml: string = (scrapeResult as any).html as string ?? "";
-      const headMatch = rawHtml.match(/<head[\s\S]*?<\/head>/i);
-      if (headMatch?.[0]) {
-        headContent = headMatch[0]
-          .replace(/<script[\s\S]*?<\/script>/gi, "")
-          .replace(/<style[\s\S]*?<\/style>/gi, "")
-          .replace(/<link[^>]*>/gi, "")
-          .trim()
-          .slice(0, 1500);
-      }
-    } catch {
-      // best-effort
-    }
+    const rawHtml = scrapeResult.rawHtml ?? "";
+    const ogImage = scrapeResult.metadata?.ogImage ?? extractOgImage(rawHtml);
+    const headContent = extractHead(rawHtml);
     const headSection = headContent
       ? `\n\nPAGE HEAD TAGS (title, meta description, and other metadata):\n${headContent}`
       : "";
 
     // Truncate to keep tokens manageable for the free scan
     const truncated = pageContent.slice(0, 8000);
-
-    // Fetch screenshot as base64 for vision input
-    let scanScreenshotBase64: string | null = null;
-    let scanScreenshotMediaType: "image/jpeg" | "image/png" | "image/webp" = "image/jpeg";
-    if (scanScreenshotUrl) {
-      try {
-        const imgRes = await fetch(scanScreenshotUrl, { signal: AbortSignal.timeout(8000) });
-        if (imgRes.ok) {
-          const ct = imgRes.headers.get("content-type") ?? "image/jpeg";
-          if (ct.includes("png")) scanScreenshotMediaType = "image/png";
-          else if (ct.includes("webp")) scanScreenshotMediaType = "image/webp";
-          scanScreenshotBase64 = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
-        }
-      } catch {
-        console.warn("[scan] Could not fetch screenshot for vision — continuing without");
-      }
-    }
-
-    // Claude Sonnet — 5-rule free scan
-    const anthropic = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY ?? "",
-    });
+    const screenshot = await fetchScreenshot(scrapeResult.screenshot ?? null, "scan");
 
     const scanUserText = `Here is the scraped homepage content for ${targetUrl}:${headSection}\n\n${truncated}`;
-    const scanMessageContent: Anthropic.MessageParam["content"] = scanScreenshotBase64
-      ? [
-          {
-            type: "image",
-            source: { type: "base64", media_type: scanScreenshotMediaType, data: scanScreenshotBase64 },
-          },
-          {
-            type: "text",
-            text: `The image above is a screenshot of the homepage. Use it to verify header content — phone numbers, CTAs, nav items — that may not appear in the markdown below.\n\n${scanUserText}`,
-          },
-        ]
-      : scanUserText;
-
-    const message = await anthropic.messages.create({
-      model: "claude-sonnet-5",
-      max_tokens: 2048,
+    const analysis = await runJsonPrompt({
+      model: SCAN_MODEL,
       system: STAGE1_SYSTEM_PROMPT,
-      messages: [{ role: "user", content: scanMessageContent }],
-    });
-
-    const textBlock = message.content.find((b) => b.type === "text");
-    const rawText = textBlock ? textBlock.text : "";
-
-    // Extract JSON from Claude's response (strip any accidental markdown fences)
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      console.error("Claude response was not JSON:", rawText);
-      return NextResponse.json(
-        { error: "Analysis failed — please try again." },
-        { status: 500 }
-      );
-    }
-
-    const analysis = JSON.parse(jsonMatch[0]);
+      maxTokens: 16000,
+      logTag: "scan",
+      content: screenshot
+        ? [
+            {
+              type: "image",
+              source: { type: "base64", media_type: screenshot.mediaType, data: screenshot.data },
+            },
+            {
+              type: "text",
+              text: `The image above is a screenshot of the homepage. Use it to verify header content — phone numbers, CTAs, nav items — that may not appear in the markdown below.\n\n${scanUserText}`,
+            },
+          ]
+        : scanUserText,
+    }) as {
+      score: number;
+      out_of: number;
+      grade: string;
+      passes?: unknown[];
+      fails?: unknown[];
+    };
 
     analysis.score = (analysis.passes ?? []).length;
     analysis.out_of = (analysis.passes ?? []).length + (analysis.fails ?? []).length;
     analysis.grade = calculateGrade(analysis.score, analysis.out_of);
-
 
     return NextResponse.json({
       url: targetUrl,

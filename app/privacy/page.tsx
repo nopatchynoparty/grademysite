@@ -49,7 +49,7 @@ export default function PrivacyPage() {
 
           <Section title="How we use your data">
             <ul>
-              <li>To perform the website audit (your URL is sent to Firecrawl for page scraping and to Anthropic's API for analysis)</li>
+              <li>To perform the website audit (your URL is sent to Firecrawl for page scraping and to Anthropic&apos;s API for analysis)</li>
               <li>To deliver your report by email (your email address is sent to Resend, our email delivery provider)</li>
               <li>To process your payment (your email is shared with Stripe)</li>
               <li>To store your job and report results so we can review and approve them before sending</li>
@@ -79,11 +79,11 @@ export default function PrivacyPage() {
             <ul>
               <li><strong>admin-auth</strong> — a session token used to authenticate the admin dashboard. This is only ever set for site administrators, never for visitors or customers.</li>
             </ul>
-            <p>We do not use analytics cookies, advertising cookies, or any third-party tracking. Payment is handled on Stripe's hosted checkout page (stripe.com) — any cookies Stripe sets are on their domain, not ours. No cookie consent banner is required because we do not set non-essential cookies.</p>
+            <p>We do not use analytics cookies, advertising cookies, or any third-party tracking. Payment is handled on Stripe&apos;s hosted checkout page (stripe.com) — any cookies Stripe sets are on their domain, not ours. No cookie consent banner is required because we do not set non-essential cookies.</p>
           </Section>
 
           <Section title="How long we keep your data">
-            <p>We retain your URL, email address, and report results for up to 12 months from the date of your scan. After that, your data is deleted. You can request earlier deletion at any time — see "Your rights" below.</p>
+            <p>We retain your URL, email address, and report results for up to 12 months from the date of your scan. After that, your data is deleted. You can request earlier deletion at any time — see &quot;Your rights&quot; below.</p>
           </Section>
 
           <Section title="Your rights under UK GDPR">
@@ -97,11 +97,11 @@ export default function PrivacyPage() {
               <li><strong>Objection</strong> — object to processing based on legitimate interests</li>
             </ul>
             <p>To exercise any of these rights, email <a href="mailto:hello@grademy.site">hello@grademy.site</a>. We will respond within 30 days.</p>
-            <p>You also have the right to lodge a complaint with the UK Information Commissioner's Office (ICO) at <a href="https://ico.org.uk" target="_blank" rel="noopener noreferrer">ico.org.uk</a>.</p>
+            <p>You also have the right to lodge a complaint with the UK Information Commissioner&apos;s Office (ICO) at <a href="https://ico.org.uk" target="_blank" rel="noopener noreferrer">ico.org.uk</a>.</p>
           </Section>
 
           <Section title="Changes to this policy">
-            <p>We may update this policy from time to time. The "last updated" date at the top of this page will always reflect the most recent version. Continued use of the service after changes constitutes acceptance of the updated policy.</p>
+            <p>We may update this policy from time to time. The &quot;last updated&quot; date at the top of this page will always reflect the most recent version. Continued use of the service after changes constitutes acceptance of the updated policy.</p>
           </Section>
 
           <Section title="Contact">

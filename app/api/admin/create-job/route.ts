@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
 import { isAuthed } from "@/lib/adminAuth";
 
 export async function POST(req: NextRequest) {
@@ -15,10 +15,6 @@ export async function POST(req: NextRequest) {
   let normalised = url.trim();
   if (!/^https?:\/\//i.test(normalised)) normalised = `https://${normalised}`;
 
-  const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
 
   const now = new Date().toISOString();
   const { data, error } = await supabase

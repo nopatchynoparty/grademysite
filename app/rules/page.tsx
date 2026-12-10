@@ -272,7 +272,7 @@ export default function RulesPage() {
               How does your site score against these?
             </h2>
             <p className="text-slate-300 text-sm mb-6 leading-relaxed">
-              Find out free in 30 seconds. No account, no signup — paste your URL and we'll show you exactly which rules you pass and fail.
+              Find out free in 30 seconds. No account, no signup — paste your URL and we&apos;ll show you exactly which rules you pass and fail.
             </p>
             <Link
               href="/"

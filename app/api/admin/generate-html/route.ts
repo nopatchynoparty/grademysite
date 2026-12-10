@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
 import { Resend } from "resend";
 import { generateHtmlTemplate } from "@/lib/htmlTemplate";
 import { buildHtmlDeliveryEmail } from "@/lib/reportEmail";
 import { isAuthed } from "@/lib/adminAuth";
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 

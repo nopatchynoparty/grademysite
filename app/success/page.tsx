@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Stripe from "stripe";
 import { redirect } from "next/navigation";
 
@@ -92,9 +93,9 @@ function SuccessLayout({
     <div className="min-h-screen bg-white flex flex-col">
       <header className="border-b border-border">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center">
-          <a href="/" className="text-lg font-black text-ink tracking-tight">
+          <Link href="/" className="text-lg font-black text-ink tracking-tight">
             Grade<span className="text-blue">My</span>Site
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -155,12 +156,12 @@ function SuccessLayout({
             if you need anything.
           </p>
 
-          <a
+          <Link
             href="/"
             className="inline-block px-6 py-3 rounded-xl border border-border text-ink font-semibold text-sm hover:bg-surface transition-colors"
           >
             Back to home
-          </a>
+          </Link>
         </div>
       </main>
     </div>

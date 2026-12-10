@@ -1,11 +1,12 @@
+import Link from "next/link";
 export default function CancelPage() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <header className="border-b border-border">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center">
-          <a href="/" className="text-lg font-black text-ink tracking-tight">
+          <Link href="/" className="text-lg font-black text-ink tracking-tight">
             Grade<span className="text-blue">My</span>Site
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -30,12 +31,12 @@ export default function CancelPage() {
             No charge was made. Your free scan results are still available.
           </p>
 
-          <a
+          <Link
             href="/"
             className="inline-block px-5 py-3 rounded-[7px] bg-blue hover:bg-blue-dark text-white font-bold text-sm transition-colors"
           >
             Back to my results
-          </a>
+          </Link>
         </div>
       </main>
     </div>

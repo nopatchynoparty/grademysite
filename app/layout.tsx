@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     description:
       "Find out why your local business website isn't getting calls. Free 30-second audit checks 22 rules — no account needed.",
     url: "https://grademy.site",
-    siteName: "GradeMysite",
+    siteName: "GradeMySite",
     locale: "en_GB",
     type: "website",
     images: [{ url: "/og.png", width: 1200, height: 630 }],

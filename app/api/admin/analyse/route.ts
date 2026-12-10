@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import Anthropic from "@anthropic-ai/sdk";
-import FirecrawlApp from "@mendable/firecrawl-js";
+import { supabase } from "@/lib/supabase";
+import { ANALYSIS_MODEL, runJsonPrompt } from "@/lib/claude";
+import { extractHead, extractOgImage, fetchScreenshot, firecrawl } from "@/lib/scrape";
 import { FULL_ANALYSIS_SYSTEM_PROMPT } from "@/lib/fullAnalysisPrompt";
 import { generateHtmlTemplate } from "@/lib/htmlTemplate";
 import { calculateGrade } from "@/lib/grading";
+import type { FullAnalysis } from "@/lib/rules";
 import { isAuthed } from "@/lib/adminAuth";
 
 export const maxDuration = 300;
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 export async function POST(req: NextRequest) {
   if (!(await isAuthed(req))) {
@@ -66,44 +63,29 @@ export async function POST(req: NextRequest) {
 
   try {
     // Scrape the site — request screenshot too so we have a fallback if no og:image
-    const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! });
     let pageContent = "";
     let headContent = "";
     let footerCopyrightContext = "";
     let resolvedOgImage: string | null = job.og_image ?? null;
     let screenshotUrl: string | null = job.screenshot_url ?? null;
     try {
-      const scrapeResult = await firecrawl.scrapeUrl(job.url, {
-        formats: ["markdown", "screenshot", "html"],
+      // rawHtml keeps <head> and the footer — the cleaned "html" format strips both
+      const scrapeResult = await firecrawl.scrape(job.url, {
+        formats: ["markdown", "screenshot", "rawHtml"],
       });
       pageContent = scrapeResult.markdown ?? "";
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const meta = (scrapeResult as any).metadata ?? {};
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const freshScreenshot: string | null = (scrapeResult as any).screenshot ?? null;
+      const rawHtml = scrapeResult.rawHtml ?? "";
+      const freshScreenshot = scrapeResult.screenshot ?? null;
 
       // Always replace with the freshest Firecrawl screenshot — old URLs expire
       if (freshScreenshot) screenshotUrl = freshScreenshot;
 
       // og_image: prefer actual og:image meta, fall back to screenshot
       if (!resolvedOgImage) {
-        const metaOg: string | undefined = meta.ogImage ?? meta["og:image"];
-        resolvedOgImage = metaOg ?? freshScreenshot ?? null;
+        resolvedOgImage = scrapeResult.metadata?.ogImage ?? extractOgImage(rawHtml) ?? freshScreenshot;
       }
 
-      // Extract <head> for title/meta assessment — full HTML is too large, head is enough
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const rawHtml: string = (scrapeResult as any).html as string ?? "";
-      const headMatch = rawHtml.match(/<head[\s\S]*?<\/head>/i);
-      if (headMatch?.[0]) {
-        headContent = headMatch[0]
-          .replace(/<script[\s\S]*?<\/script>/gi, "")
-          .replace(/<style[\s\S]*?<\/style>/gi, "")
-          .replace(/<link[^>]*>/gi, "")
-          .trim()
-          .slice(0, 1500);
-      }
+      headContent = extractHead(rawHtml);
       // Extract copyright year from raw HTML for Rule 19 — footer is frequently dropped by markdown scraper
       const copyrightMatch =
         rawHtml.match(/©\s*[\w\s,.-]*?(20\d{2})/i) ??
@@ -180,22 +162,7 @@ export async function POST(req: NextRequest) {
       console.log(`[analyse] brandData keys:`, Object.keys(brandData));
     }
 
-    // Fetch screenshot as base64 for vision input
-    let screenshotBase64: string | null = null;
-    let screenshotMediaType: "image/jpeg" | "image/png" | "image/webp" = "image/jpeg";
-    if (screenshotUrl) {
-      try {
-        const imgRes = await fetch(screenshotUrl, { signal: AbortSignal.timeout(8000) });
-        if (imgRes.ok) {
-          const ct = imgRes.headers.get("content-type") ?? "image/jpeg";
-          if (ct.includes("png")) screenshotMediaType = "image/png";
-          else if (ct.includes("webp")) screenshotMediaType = "image/webp";
-          screenshotBase64 = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
-        }
-      } catch {
-        console.warn("[analyse] Could not fetch screenshot for vision — continuing without");
-      }
-    }
+    const screenshot = await fetchScreenshot(screenshotUrl, "analyse");
 
     // Build user message — include Stage 1 context if available
     const stage1Context = job.scan_results
@@ -222,47 +189,26 @@ export async function POST(req: NextRequest) {
       : "";
     const userMessage = `URL: ${job.url}${stage1Context}${industryContext}${headSection}${footerCopyrightContext}\n\nScraped homepage content:\n\n${pageContent.slice(0, 12000)}${notesAppend}`;
 
-    // Claude Opus full analysis
-    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
-    const messageContent: Anthropic.MessageParam["content"] = screenshotBase64
-      ? [
-          {
-            type: "image",
-            source: { type: "base64", media_type: screenshotMediaType, data: screenshotBase64 },
-          },
-          {
-            type: "text",
-            text: `The image above is a screenshot of the homepage at the time of scan. Use it to verify what is visible in the header, navigation bar, and top section of the page — particularly phone numbers, email addresses, addresses, CTAs, and any text that may not appear in the scraped markdown below due to dynamic rendering.\n\n${userMessage}`,
-          },
-        ]
-      : userMessage;
-    const message = await anthropic.messages.create({
-      model: "claude-opus-5",
-      max_tokens: 8192,
+    // Claude Opus full analysis — effort pinned to "high" (Opus 5.5 defaults to "medium")
+    const analysis = await runJsonPrompt({
+      model: ANALYSIS_MODEL,
       system: FULL_ANALYSIS_SYSTEM_PROMPT,
-      messages: [{ role: "user", content: messageContent }],
-    });
-
-    const textBlock = message.content.find((b) => b.type === "text");
-    const rawText = textBlock ? textBlock.text : "";
-
-    console.log("[analyse] Raw Opus response (first 500 chars):", rawText.slice(0, 500));
-    console.log("[analyse] Stop reason:", message.stop_reason, "— output tokens:", message.usage.output_tokens);
-
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      console.error("[analyse] No JSON object found in Opus response. Full response:", rawText);
-      throw new Error("Claude did not return valid JSON");
-    }
-
-    let analysis;
-    try {
-      analysis = JSON.parse(jsonMatch[0]);
-    } catch (parseErr) {
-      console.error("[analyse] JSON.parse failed:", parseErr);
-      console.error("[analyse] Matched JSON string (first 500):", jsonMatch[0].slice(0, 500));
-      throw parseErr;
-    }
+      maxTokens: 32000,
+      effort: "high",
+      logTag: "analyse",
+      content: screenshot
+        ? [
+            {
+              type: "image",
+              source: { type: "base64", media_type: screenshot.mediaType, data: screenshot.data },
+            },
+            {
+              type: "text",
+              text: `The image above is a screenshot of the homepage at the time of scan. Use it to verify what is visible in the header, navigation bar, and top section of the page — particularly phone numbers, email addresses, addresses, CTAs, and any text that may not appear in the scraped markdown below due to dynamic rendering.\n\n${userMessage}`,
+            },
+          ]
+        : userMessage,
+    }) as unknown as FullAnalysis;
 
     console.log("[analyse] Parsed analysis — score:", analysis.score, "grade:", analysis.grade, "keys:", Object.keys(analysis));
     console.log("[analyse] rewritten_copy.solution_bullets:", analysis?.rewritten_copy?.solution_bullets);
@@ -277,7 +223,7 @@ export async function POST(req: NextRequest) {
     let htmlOutput: string | null = null;
     if (job.tier === "html") {
       try {
-        htmlOutput = generateHtmlTemplate(job.url, analysis, brandData ?? undefined, analysis.company_name ?? undefined);
+        htmlOutput = generateHtmlTemplate(job.url, analysis as Parameters<typeof generateHtmlTemplate>[1], brandData ?? undefined, analysis.company_name ?? undefined);
       } catch (htmlErr) {
         console.error("[analyse] HTML generation failed:", htmlErr);
       }

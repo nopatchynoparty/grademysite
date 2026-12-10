@@ -64,7 +64,7 @@ export default async function Home() {
       {/* ── Header ───────────────────────────────────────────────────── */}
       <header className="border-b border-border sticky top-0 bg-white/95 backdrop-blur-sm z-50 dm-nav">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
-          <a href="/" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.svg" alt="" className="h-7 w-7" aria-hidden="true" />
             <span className="text-lg font-black tracking-tight">
@@ -72,7 +72,7 @@ export default async function Home() {
               <span className="text-blue">My</span>
               <span className="text-ink">Site</span>
             </span>
-          </a>
+          </Link>
           <nav className="flex items-center gap-5">
             <a href="#how-it-works" className="text-sm font-medium text-muted hover:text-ink transition-colors hidden sm:block">
               How it works
@@ -110,7 +110,7 @@ export default async function Home() {
           </h1>
 
           <p className="text-base sm:text-lg text-muted max-w-lg mx-auto mb-2 leading-relaxed">
-            22-rule audit. Results in 30 seconds. Free.
+            Free 5-rule score in 30 seconds. The full 22-rule report when you&apos;re ready.
           </p>
           <p className="text-sm text-muted max-w-lg mx-auto mb-8">
             For any UK small business that relies on its website to get enquiries.
@@ -194,7 +194,7 @@ export default async function Home() {
                 {
                   step: "02",
                   heading: "We scan your site",
-                  body: "We fetch your homepage and check it against 5 key checks in about 30 seconds.",
+                  body: "We fetch your homepage and check it against 5 of the 22 rules in about 30 seconds.",
                 },
                 {
                   step: "03",
@@ -324,7 +324,7 @@ export default async function Home() {
                   <div className="w-3 h-3 rounded-full bg-emerald-400" />
                 </div>
                 <div className="flex-1 ml-3 bg-white border border-border rounded px-3 py-1 text-xs text-muted truncate">
-                  Your GradeMysite Report — D grade (9/22 rules passed) · acornplumbing.co.uk
+                  Your GradeMySite Report — D grade (9/22 rules passed) · acornplumbing.co.uk
                 </div>
               </div>
 
@@ -483,10 +483,10 @@ export default async function Home() {
         <section className="py-16 sm:py-20 px-5 bg-white border-t border-border">
           <div className="max-w-4xl mx-auto">
             <p className="eyebrow text-center mb-3">
-              Why GradeMysite
+              Why GradeMySite
             </p>
             <h2 className="text-2xl sm:text-3xl font-black text-center text-ink mb-10">
-              Not an automated tool. Every report is human-reviewed.
+              AI does the checking. A person signs off every report.
             </h2>
             <div className="grid sm:grid-cols-3 gap-5 mb-10">
               {[
@@ -605,7 +605,7 @@ export default async function Home() {
                   href="#top"
                   className="block w-full py-3 rounded-[7px] bg-blue hover:bg-blue-dark text-[white] font-bold text-sm text-center transition-colors"
                 >
-                  {launch.active ? "Get My Free Score — £25" : "Get My Free Score — £49"}
+                  Start with a free scan →
                 </a>
               </div>
 

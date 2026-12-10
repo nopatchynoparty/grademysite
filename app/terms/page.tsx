@@ -33,17 +33,17 @@ export default function TermsPage() {
         <div className="prose-legal">
 
           <Section title="Who we are">
-            <p>Grade My Site is operated by Patrick Silcocks ("we", "us", "our"). By using this website or purchasing a report, you agree to these terms. If you do not agree, please do not use the service.</p>
+            <p>Grade My Site is operated by Patrick Silcocks (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;). By using this website or purchasing a report, you agree to these terms. If you do not agree, please do not use the service.</p>
             <p>Contact: <a href="mailto:hello@grademy.site">hello@grademy.site</a></p>
           </Section>
 
           <Section title="What the service is">
             <p>Grade My Site provides automated and human-reviewed website audits for local business homepages. After purchasing, we scan your homepage against 22 criteria and deliver a written report by email, typically within 24 hours.</p>
-            <p>A "Report + Homepage" tier is coming soon, which will also include a complete HTML homepage file styled and ready to hand to a developer.</p>
+            <p>A &quot;Report + Homepage&quot; tier is coming soon, which will also include a complete HTML homepage file styled and ready to hand to a developer.</p>
           </Section>
 
           <Section title="What the service is not">
-            <p>The report is editorial opinion and practical guidance — not legal, financial, or professional advice. We make no guarantee that acting on the report's recommendations will increase your enquiries, website traffic, or revenue. Results will vary depending on your market, competition, and how you implement the suggestions.</p>
+            <p>The report is editorial opinion and practical guidance — not legal, financial, or professional advice. We make no guarantee that acting on the report&apos;s recommendations will increase your enquiries, website traffic, or revenue. Results will vary depending on your market, competition, and how you implement the suggestions.</p>
             <p>We are not a web development agency. The report tells you what to change; it does not change it for you (unless you purchase the Homepage tier, which provides an HTML file for your developer to implement).</p>
           </Section>
 
@@ -65,7 +65,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="Your responsibilities">
-            <p>By submitting a URL, you confirm that you are authorised to request an audit of that website — either because it is your own site or you have the owner's permission.</p>
+            <p>By submitting a URL, you confirm that you are authorised to request an audit of that website — either because it is your own site or you have the owner&apos;s permission.</p>
             <p>You must not use the service to audit competitor websites with the intent to harm or deceive them, or for any unlawful purpose.</p>
           </Section>
 

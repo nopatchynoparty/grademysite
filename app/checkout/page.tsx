@@ -1,3 +1,4 @@
+import Link from "next/link";
 import CheckoutForm from "@/components/CheckoutForm";
 
 export default async function CheckoutPage({
@@ -12,9 +13,9 @@ export default async function CheckoutPage({
     <div className="min-h-screen bg-white flex flex-col">
       <header className="border-b border-border">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center">
-          <a href="/" className="text-lg font-black text-ink tracking-tight">
+          <Link href="/" className="text-lg font-black text-ink tracking-tight">
             Grade<span className="text-blue">My</span>Site
-          </a>
+          </Link>
         </div>
       </header>
 

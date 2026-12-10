@@ -108,16 +108,16 @@ export default function ScanForm() {
   const paywallEmailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!loading) {
-      setLoadingPhase(0);
-      return;
-    }
+    if (!loading) return;
     // Phase 0→1 after 2s, 1→2 after 5s, 2→3 after 10s
     const delays = [2000, 5000, 10000];
     const timers = delays.map((delay, i) =>
       setTimeout(() => setLoadingPhase(i + 1), delay)
     );
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      timers.forEach(clearTimeout);
+      setLoadingPhase(0);
+    };
   }, [loading]);
 
   useEffect(() => {

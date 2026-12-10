@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Stripe from "stripe";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
 
 export default async function UpgradePage({
   searchParams,
@@ -13,10 +13,6 @@ export default async function UpgradePage({
     redirect("/");
   }
 
-  const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
 
   const { data: job } = await supabase
     .from("jobs")
