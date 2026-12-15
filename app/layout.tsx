@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+// Self-hosted so builds don't depend on Google Fonts being reachable (that failed a deploy).
+// One variable file mapped to the four weights the design uses; licence in fonts/OFL.txt.
+const plusJakartaSans = localFont({
   variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "800"],
+  src: [
+    { path: "./fonts/plus-jakarta-sans-latin.woff2", weight: "400" },
+    { path: "./fonts/plus-jakarta-sans-latin.woff2", weight: "500" },
+    { path: "./fonts/plus-jakarta-sans-latin.woff2", weight: "700" },
+    { path: "./fonts/plus-jakarta-sans-latin.woff2", weight: "800" },
+  ],
 });
 
 export const metadata: Metadata = {
