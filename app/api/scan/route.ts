@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { calculateGrade } from "@/lib/grading";
 import { scanRatelimit } from "@/lib/rateLimit";
 import { isPrivateUrl } from "@/lib/validateUrl";
 import { runJsonPrompt, SCAN_MODEL } from "@/lib/claude";
 import { extractHead, extractOgImage, fetchScreenshot, firecrawl } from "@/lib/scrape";
 import { RULE_1, RULE_3, RULE_4, RULE_7, RULE_13 } from "@/lib/sharedRules";
+import { incrementScanCount } from "@/lib/scanCounter";
 
 export const maxDuration = 120;
 
@@ -161,6 +162,9 @@ export async function POST(req: NextRequest) {
     analysis.score = (analysis.passes ?? []).length;
     analysis.out_of = (analysis.passes ?? []).length + (analysis.fails ?? []).length;
     analysis.grade = calculateGrade(analysis.score, analysis.out_of);
+
+    // Count only scans that produced a result; runs after the response is sent
+    after(incrementScanCount);
 
     return NextResponse.json({
       url: targetUrl,

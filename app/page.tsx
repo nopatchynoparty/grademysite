@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ScanForm from "@/components/ScanForm";
 import { CUSTOM_BUILD_PRICE } from "@/lib/customBuildCopy";
+import { getScanCount, SCAN_COUNT_DISPLAY_THRESHOLD } from "@/lib/scanCounter";
 
 
 /* ─── Static example data (example free scan — Acorn Plumbing) ───── */
@@ -51,7 +52,12 @@ const EXAMPLE = {
     "Add your phone number to the top of every page so mobile visitors can tap to call immediately. Change 'Welcome to Acorn Plumbing' to something like 'Emergency Plumber in Bristol — We Pick Up 7 Days a Week'. These two changes alone would get more calls within days.",
 };
 
-export default function Home() {
+// Refresh the scans-completed figure at most once an hour; the page stays pre-rendered
+export const revalidate = 3600;
+
+export default async function Home() {
+  const scanCount = await getScanCount();
+  const showScanCount = scanCount !== null && scanCount >= SCAN_COUNT_DISPLAY_THRESHOLD;
   return (
     <div id="top" className="flex flex-col min-h-screen bg-white">
 
@@ -116,9 +122,12 @@ export default function Home() {
 
           <div className="flex items-center justify-center gap-6 sm:gap-10 mt-10 pt-8 border-t border-border">
             {[
+              ...(showScanCount
+                ? [{ stat: scanCount.toLocaleString("en-GB"), label: "sites scanned" }]
+                : []),
               { stat: "22", label: "rules checked" },
               { stat: "~30s", label: "free scan" },
-              { stat: "£49", label: "full report" },
+              ...(showScanCount ? [] : [{ stat: "£49", label: "full report" }]),
               { stat: "<24h", label: "delivery time" },
             ].map(({ stat, label }) => (
               <div key={label} className="text-center">
