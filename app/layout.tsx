@@ -17,7 +17,7 @@ const plusJakartaSans = localFont({
 export const metadata: Metadata = {
   title: "Grade My Site — Free Website Audit for Local Businesses",
   description:
-    "Find out why your local business website isn't getting calls. Free 30-second audit checks 22 rules — no account needed.",
+    "Find out why your local business website isn't getting calls. Free 5-rule score in 30 seconds, no account needed.",
   metadataBase: new URL("https://grademy.site"),
   icons: {
     icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
@@ -26,19 +26,19 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Grade My Site — Free Website Audit for Local Businesses",
     description:
-      "Find out why your local business website isn't getting calls. Free 30-second audit checks 22 rules — no account needed.",
+      "Find out why your local business website isn't getting calls. Free 5-rule score in 30 seconds, no account needed.",
     url: "https://grademy.site",
     siteName: "GradeMySite",
     locale: "en_GB",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630 }],
+    images: [{ url: "/og.png?v=2", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Grade My Site — Free Website Audit for Local Businesses",
     description:
-      "Find out why your local business website isn't getting calls. Free 30-second audit checks 22 rules — no account needed.",
-    images: ["/og.png"],
+      "Find out why your local business website isn't getting calls. Free 5-rule score in 30 seconds, no account needed.",
+    images: ["/og.png?v=2"],
   },
 };
 
