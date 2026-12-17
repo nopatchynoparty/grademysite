@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ScanForm from "@/components/ScanForm";
-import { CUSTOM_BUILD_PRICE } from "@/lib/customBuildCopy";
+import { CUSTOM_BUILD_FEATURES, CUSTOM_BUILD_PRICE } from "@/lib/customBuildCopy";
 import { getScanCount, SCAN_COUNT_DISPLAY_THRESHOLD } from "@/lib/scanCounter";
 
 
@@ -613,12 +613,7 @@ export default async function Home() {
                   <span className="text-4xl font-black">{CUSTOM_BUILD_PRICE}</span>
                 </div>
                 <ul className="space-y-2 text-sm text-slate-300 flex-1 mb-5">
-                  {[
-                    "Single pages, multi-page sites, or custom apps",
-                    "Booking, forms, or payment integration if you need it",
-                    "Built personally, not auto-generated",
-                    "Free call, quoted the same day",
-                  ].map((f) => (
+                  {CUSTOM_BUILD_FEATURES.map((f) => (
                     <li key={f} className="flex items-start gap-2">
                       <span className="text-green font-bold flex-shrink-0 mt-0.5">✓</span> {f}
                     </li>
